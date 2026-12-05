@@ -1,7 +1,7 @@
 {
   "name": "hokas-ticket-bot",
   "version": "1.0.0",
-  "description": "Gelişmiş Discord Ticket Botu (discord.js v14 + SQLite + HTML Transcript)",
+  "description": "Advanced Discord Ticket Bot (discord.js v14 + SQLite + HTML Transcript)",
   "author": "Discord @glitchbey",
   "main": "src/index.js",
   "scripts": {
