@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ticket Console</title>
+  <style>
+    :root {
+      --bg: #0b0b0e;
+      --surface: #121216;
+      --surface-2: #19191f;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.16);
+      --text: #f4f4f6;
+      --muted: #8e8e9a;
+      --accent: #5865f2;
+      --accent-hover: #4752c4;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .muted { color: var(--muted); }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    
+    .auth-shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 24px 60px rgba(0,0,0,0.45);
+      border-radius: 12px;
+      padding: 28px;
+      animation: fadeSlideUp 0.35s var(--ease);
+    }
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+    .auth-brand svg { color: var(--accent); }
+    .auth-title { margin: 0 0 4px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+    .auth-sub { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+
+    
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      font-family: inherit;
+      margin-bottom: 14px;
+      transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.15);
+    }
+    textarea { min-height: 84px; resize: vertical; }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 500;
+      font-size: 13.5px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.12s var(--ease);
+    }
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: scale(0.985); }
+    button.btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text);
+    }
+    button.btn-ghost:hover { background: var(--surface-2); border-color: var(--border-hover); }
+    button.btn-danger { background: rgba(239, 68, 68, 0.14); color: #f87171; border-color: rgba(239, 68, 68, 0.25); }
+    button.btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+    button.btn-danger-solid { background: #dc2626; color: #fff; }
+    button.btn-danger-solid:hover { background: #b91c1c; }
+    button.btn-success { background: rgba(34, 197, 94, 0.14); color: #4ade80; border-color: rgba(34, 197, 94, 0.25); }
+    button.btn-success:hover { background: rgba(34, 197, 94, 0.25); }
+    button.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    
+    .vis-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 6px;
+      border-radius: 99px;
+      border: 1px solid var(--border-hover);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+    }
+    .vis-toggle .vis-track {
+      width: 28px;
+      height: 16px;
+      border-radius: 99px;
+      background: #353540;
+      position: relative;
+      transition: background 0.2s var(--ease);
+    }
+    .vis-toggle .vis-knob {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s var(--ease);
+    }
+    .vis-toggle.is-on {
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #4ade80;
+    }
+    .vis-toggle.is-on .vis-track { background: #22c55e; }
+    .vis-toggle.is-on .vis-knob { transform: translateX(12px); }
+
+    
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .switch-label { font-size: 13px; font-weight: 500; }
+    .switch-hint { font-size: 11.5px; color: var(--muted); }
+    .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; margin: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #353540;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: background 0.2s var(--ease);
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s var(--ease);
+    }
+    .switch input:checked + .slider { background: #22c55e; }
+    .switch input:checked + .slider::before { transform: translateX(16px); }
+
+    
+    .layout {
+      display: grid;
+      grid-template-columns: 244px 1fr;
+      min-height: 100vh;
+      width: 100%;
+    }
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 40;
+      transition: transform 0.26s var(--ease);
+    }
+    .guild-picker {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .guild-picker select { margin: 0; background: var(--surface-2); font-weight: 500; }
+    .nav-list { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .nav-item {
+      width: 100%;
+      justify-content: flex-start;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .nav-item svg { width: 16px; height: 16px; opacity: 0.8; flex-shrink: 0; }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bot-pill { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .bot-pill img { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); }
+    .bot-meta { min-width: 0; }
+    .bot-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bot-status { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+    .dot-online { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+
+    .mobile-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .mobile-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(2px);
+      z-index: 35;
+    }
+
+    .main { width: 100%; padding: 28px 36px; min-width: 0; }
+    .tab-content { animation: fadeSlideUp 0.24s var(--ease); }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 22px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .page-title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .page-desc { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12px;
+      background: rgba(34, 197, 94, 0.1);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.2);
+    }
+    .sync-pill.off {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    
+    .surface-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+      border-radius: 10px;
+      padding: 20px;
+      overflow: hidden;
+      transition: border-color 0.2s var(--ease);
+    }
+    .surface-card:hover { border-color: var(--border-hover); }
+    .card-title { margin: 0 0 3px; font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+    .card-sub { margin: 0 0 16px; font-size: 12.5px; color: var(--muted); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+      border-radius: 10px;
+      padding: 16px 18px;
+      transition: transform 0.18s var(--ease), border-color 0.18s var(--ease);
+    }
+    .kpi:hover { transform: translateY(-1px); border-color: var(--border-hover); }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 600;
+      margin-top: 4px;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 3px;
+      gap: 3px;
+      margin-bottom: 14px;
+    }
+    .seg-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+      font-size: 12.5px;
+      border-radius: 5px;
+      border: none;
+    }
+    .seg-btn:hover { color: var(--text); background: transparent; }
+    .seg-btn.active { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hover); }
+
+    
+    .discord-preview-box {
+      background: #313338;
+      border-radius: 8px;
+      padding: 16px;
+      font-family: 'gg sans', 'Segoe UI', sans-serif;
+    }
+    .dc-embed {
+      background: #2b2d31;
+      border-left: 4px solid #5865f2;
+      border-radius: 4px;
+      padding: 12px 16px;
+      color: #dbdee1;
+    }
+    .dc-embed-title { font-weight: 600; color: #fff; font-size: 15px; margin-bottom: 6px; }
+    .dc-embed-desc { font-size: 13.5px; color: #dbdee1; margin-bottom: 10px; white-space: pre-wrap; }
+    .dc-embed-field-name { font-weight: 600; font-size: 12.5px; color: #fff; margin-bottom: 4px; }
+    .dc-embed-field-val { font-size: 13px; color: #b5bac1; line-height: 1.5; }
+    .dc-components { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .dc-btn {
+      background: #5865f2;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dc-select {
+      width: 100%;
+      background: #1e1f22;
+      color: #949ba4;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dc-v2-container {
+      background: #2b2d31;
+      border-left: 4px solid #5865f2;
+      border-radius: 6px;
+      padding: 14px 16px;
+      color: #dbdee1;
+    }
+    .dc-v2-divider {
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+      margin: 12px 0;
+    }
+    .dc-v2-section {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .dc-v2-sec-title { font-weight: 600; color: #fff; font-size: 13.5px; }
+    .dc-v2-sec-desc { font-size: 12.5px; color: #b5bac1; margin-top: 2px; }
+    .dc-v2-btn {
+      background: #383a40;
+      border: 1px solid rgba(255,255,255,0.08);
+      color: #f2f3f5;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .logs-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .logs-toolbar input { width: 240px; margin: 0; }
+    .logs-toolbar select { width: auto; margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11.5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.15s ease; }
+    tbody tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .user-cell { display: flex; flex-direction: column; }
+    .user-tag { font-weight: 500; color: var(--text); }
+    .user-id { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 500;
+      text-transform: capitalize;
+    }
+    .status-open { background: rgba(34, 197, 94, 0.12); color: #4ade80; }
+    .status-claimed { background: rgba(88, 101, 242, 0.16); color: #818cf8; }
+    .status-closed { background: rgba(142, 142, 152, 0.14); color: #a1a1aa; }
+    .source-web { background: rgba(88, 101, 242, 0.15); color: #99aaff; }
+    .source-discord { background: rgba(34, 197, 94, 0.12); color: #4ade80; }
+    .stars { color: #fbbf24; letter-spacing: 1px; font-size: 13px; }
+
+    .actions-row { display: flex; gap: 6px; align-items: center; }
+
+    
+    .cmd-block {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      overflow-x: auto;
+    }
+    .docs-list { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+    .docs-list li { margin-bottom: 6px; }
+    .docs-list strong { color: var(--text); }
+
+    
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border-hover);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      border-radius: 12px;
+      padding: 22px;
+      animation: modalIn 0.2s var(--ease);
+    }
+    .modal-title { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+    .modal-desc { margin: 0 0 20px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-hover);
+      color: var(--text);
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      animation: toastIn 0.22s var(--ease);
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 820px) {
+      body.drawer-open { overflow: hidden; }
+      .layout { grid-template-columns: 1fr; }
+      .mobile-bar { display: flex; }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 268px;
+        max-width: 84vw;
+        height: 100dvh;
+        overflow-y: auto;
+        transform: translateX(-100%);
+        box-shadow: 16px 0 40px rgba(0,0,0,0.55);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-backdrop.open { display: block; }
+      .nav-item { padding: 11px 12px; font-size: 14.5px; }
+      .main { padding: 18px 14px 32px; }
+      input[type="text"],
+      input[type="password"],
+      input[type="number"],
+      select,
+      textarea { font-size: 16px; }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid { gap: 10px; }
+      .kpi { padding: 14px; }
+      .kpi-value { font-size: 22px; }
+      .surface-card { padding: 16px; }
+      .segmented { grid-template-columns: repeat(2, 1fr); }
+      .page-header { margin-bottom: 16px; }
+      #ticketFilter { width: 100% !important; }
+      .logs-toolbar { width: 100%; }
+      .logs-toolbar input,
+      .logs-toolbar select,
+      .logs-toolbar button { width: 100% !important; }
+      .dc-v2-section { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .cmd-block { flex-direction: column; align-items: stretch; gap: 8px; }
+      .toast { left: 14px; right: 14px; bottom: 14px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+    <div id="loginView" class="auth-shell">
+    <form id="loginForm" class="auth-card">
+      <div class="auth-brand">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+        Ticket Console
+      </div>
+      <h1 class="auth-title">Sign in</h1>
+      <p class="auth-sub">Enter your admin credentials from <span class="mono">.env</span>.</p>
+      <label class="field-label">Username</label>
+      <input type="text" id="loginUser" value="admin" required autocomplete="username" />
+      <label class="field-label">Password</label>
+      <input type="password" id="loginPass" required autocomplete="current-password" />
+      <button type="submit" style="width:100%">Continue</button>
+      <p id="loginErr" style="color:#f87171;font-size:12.5px;margin:10px 0 0"></p>
+      <div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--border);text-align:center;font-size:11.5px;color:var(--muted)">
+        Made by Discord <strong style="color:var(--text)">@glitchbey</strong>
+      </div>
+    </form>
+  </div>
+
+    <div id="appView" class="layout hidden">
+    <div class="mobile-backdrop" id="mobileBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="guild-picker">
+        <label class="field-label">Server</label>
+        <select id="guildSelect"></select>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          Overview & Panel
+        </button>
+        <button class="nav-item" data-tab="tickets">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+          Tickets
+        </button>
+        <button class="nav-item" data-tab="ratings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Ratings
+        </button>
+        <button class="nav-item" data-tab="categories">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+          Categories
+        </button>
+        <button class="nav-item" data-tab="logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+          Activity Logs
+        </button>
+        <button class="nav-item" data-tab="setup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          Settings
+        </button>
+        <button class="nav-item" data-tab="blacklist">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+          Blacklist
+        </button>
+        <button class="nav-item" data-tab="docs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          Docs & Commands
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="bot-pill">
+          <img id="botAvatar" src="" alt="" />
+          <div class="bot-meta">
+            <div class="bot-name" id="botName">Bot</div>
+            <div class="bot-status"><span class="dot-online"></span> by @glitchbey</div>
+          </div>
+        </div>
+        <button id="logoutBtn" class="btn-ghost btn-sm">Exit</button>
+      </div>
+    </aside>
+
+    <div style="display:flex;flex-direction:column;min-width:0;width:100%">
+      <header class="mobile-bar">
+        <button id="mobileMenuBtn" class="btn-ghost btn-sm" aria-label="Menu" style="min-height:36px;min-width:36px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
+        </button>
+        <span id="mobilePageTitle" style="font-weight:600;font-size:14px">Overview & Panel</span>
+        <span style="width:36px"></span>
+      </header>
+
+      <main class="main">
+                <section id="tab-overview" class="tab-content">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Overview</h1>
+              <p class="page-desc">Server ticket metrics and live Discord panel deployment.</p>
+            </div>
+            <div id="panelSyncBadge" class="sync-pill off">No active panel linked</div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi"><div class="kpi-label">Total Tickets</div><div class="kpi-value" id="stTotal">0</div></div>
+            <div class="kpi"><div class="kpi-label">Active (Open / Claimed)</div><div class="kpi-value" id="stOpen">0</div></div>
+            <div class="kpi"><div class="kpi-label">Closed</div><div class="kpi-value" id="stClosed">0</div></div>
+            <div class="kpi"><div class="kpi-label">Satisfaction</div><div class="kpi-value" id="stRating">—</div></div>
+          </div>
+
+          <div class="split-grid">
+            <div class="surface-card">
+              <h2 class="card-title">Deploy Ticket Panel</h2>
+              <p class="card-sub">Changes to categories or settings automatically update your active Discord panel.</p>
+
+              <label class="field-label">Target Text Channel</label>
+              <select id="panelChannelSelect"></select>
+
+              <label class="field-label">Panel Style</label>
+              <div class="segmented" id="panelStyleSegmented">
+                <button type="button" class="seg-btn active" data-style="auto">Auto</button>
+                <button type="button" class="seg-btn" data-style="buttons">Buttons</button>
+                <button type="button" class="seg-btn" data-style="select">Dropdown</button>
+                <button type="button" class="seg-btn" data-style="sections">Sections</button>
+              </div>
+
+              <button id="sendPanelBtn" style="width:100%">Send Panel to Channel</button>
+
+              <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+                <div class="card-title" style="font-size:13px">Top Staff</div>
+                <div id="leaderboardBox" class="muted" style="margin-top:8px;font-size:13px">No staff activity recorded yet.</div>
+              </div>
+            </div>
+
+            <div class="surface-card">
+              <h2 class="card-title">Live Discord Preview</h2>
+              <p class="card-sub">Real-time preview of your Discord ticket panel.</p>
+              <div class="discord-preview-box" id="discordPreviewBox">
+                <div class="dc-embed" id="dcStandardEmbed">
+                  <div class="dc-embed-title" id="prevTitle">🎫 Support Center</div>
+                  <div class="dc-embed-desc" id="prevDesc">Select a category below to open a support ticket. Our staff team will assist you shortly.</div>
+                  <div id="prevCatsWrap" class="hidden">
+                    <div class="dc-embed-field-name">📂 Categories</div>
+                    <div class="dc-embed-field-val" id="prevCats"></div>
+                  </div>
+                  <div id="prevFooter" style="margin-top:10px;font-size:11.5px;color:#949ba4"></div>
+                </div>
+                <div class="dc-components" id="prevComponents"></div>
+                <div class="dc-v2-container hidden" id="dcV2Container"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+                <section id="tab-tickets" class="tab-content hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Tickets</h1>
+              <p class="page-desc">Inspect, prioritize, close, reopen, or view transcripts.</p>
+            </div>
+            <select id="ticketFilter" style="width:auto;margin:0">
+              <option value="">All Statuses</option>
+              <option value="open">Open</option>
+              <option value="claimed">Claimed</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+
+          <div class="surface-card" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ticket</th>
+                    <th>Owner</th>
+                    <th>Claimed By</th>
+                    <th>Subject</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="ticketTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+                <section id="tab-ratings" class="tab-content hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Satisfaction Ratings</h1>
+              <p class="page-desc">Detailed breakdown of which user rated which ticket and staff member.</p>
+            </div>
+          </div>
+
+          <div class="surface-card" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ticket</th>
+                    <th>User</th>
+                    <th>Staff Member</th>
+                    <th>Rating</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="ratingsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+                <section id="tab-categories" class="tab-content hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Categories</h1>
+              <p class="page-desc">Add, remove, or toggle category visibility. Active Discord panels update automatically.</p>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <form id="catForm" class="surface-card">
+              <h2 class="card-title">New Category</h2>
+              <p class="card-sub">New categories sync to your live Discord panel immediately.</p>
+              <label class="field-label">Name *</label>
+              <input type="text" id="catName" placeholder="Technical Support" required />
+              <div style="display:grid;grid-template-columns:100px 1fr;gap:10px">
+                <div>
+                  <label class="field-label">Emoji</label>
+                  <input type="text" id="catEmoji" value="🎫" />
+                </div>
+                <div>
+                  <label class="field-label">Description</label>
+                  <input type="text" id="catDesc" placeholder="Server & account issues" />
+                </div>
+              </div>
+              <label class="field-label">Discord Category (Optional)</label>
+              <select id="catDiscordCat"></select>
+              <label class="field-label">Custom Staff Role (Optional)</label>
+              <select id="catStaffRole"></select>
+              <label class="field-label">Welcome Message (Optional)</label>
+              <input type="text" id="catWelcome" placeholder="Please share your order ID..." />
+              <label class="field-label">Modal Questions (separated by |, max 4)</label>
+              <input type="text" id="catQuestions" placeholder="Username | Order ID" />
+              <button type="submit">Create Category</button>
+            </form>
+
+            <div class="surface-card" style="padding:0">
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Category</th><th>Description</th><th>Visibility</th><th style="width:84px"></th></tr></thead>
+                  <tbody id="catTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+                <section id="tab-logs" class="tab-content hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Activity Logs</h1>
+              <p class="page-desc">Complete audit trail of every Discord and Web Admin action.</p>
+            </div>
+            <div class="logs-toolbar">
+              <input type="text" id="logSearchInput" placeholder="Search logs (actor, target, details)..." />
+              <select id="logActionFilter">
+                <option value="">All Actions</option>
+                <option value="ticket.open">ticket.open</option>
+                <option value="ticket.claim">ticket.claim</option>
+                <option value="ticket.unclaim">ticket.unclaim</option>
+                <option value="ticket.priority">ticket.priority</option>
+                <option value="ticket.close">ticket.close</option>
+                <option value="ticket.reopen">ticket.reopen</option>
+                <option value="ticket.delete">ticket.delete</option>
+                <option value="ticket.rate">ticket.rate</option>
+                <option value="category.create">category.create</option>
+                <option value="category.visibility">category.visibility</option>
+                <option value="category.delete">category.delete</option>
+                <option value="settings.update">settings.update</option>
+                <option value="panel.send">panel.send</option>
+                <option value="blacklist.add">blacklist.add</option>
+                <option value="blacklist.remove">blacklist.remove</option>
+              </select>
+              <button type="button" id="bulkDeleteLogsBtn" class="btn-danger hidden" onclick="confirmBulkDeleteLogs()">Delete Selected (0)</button>
+            </div>
+          </div>
+
+          <div class="surface-card" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:38px"><input type="checkbox" id="selectAllLogs" style="width:auto;margin:0;cursor:pointer" /></th>
+                    <th>Time</th>
+                    <th>Actor</th>
+                    <th>Source</th>
+                    <th>Action</th>
+                    <th>Target</th>
+                    <th>Details</th>
+                    <th style="width:78px"></th>
+                  </tr>
+                </thead>
+                <tbody id="logsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+                <section id="tab-setup" class="tab-content hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Settings</h1>
+              <p class="page-desc">Configure roles, logging channels, automation, and panel visibility.</p>
+            </div>
+          </div>
+
+          <form id="setupForm" class="surface-card">
+            <div class="split-grid">
+              <div>
+                <label class="field-label">Primary Staff Role</label>
+                <select id="setStaffRole"></select>
+                <label class="field-label">Log Channel</label>
+                <select id="setLogChannel"></select>
+                <label class="field-label">Transcript Channel</label>
+                <select id="setTranscriptChannel"></select>
+                <label class="field-label">Default Discord Category</label>
+                <select id="setDefaultCategory"></select>
+                <div class="switch-row">
+                  <div>
+                    <div class="switch-label">Show category list in embed</div>
+                    <div class="switch-hint">Display the Categories field inside the Discord panel embed</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="setShowCategories" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">Max Open Tickets Per User</label>
+                <input type="number" id="setMaxTickets" min="1" max="10" value="3" />
+                <label class="field-label">Auto-Close After Inactivity (Hours, 0 = Off)</label>
+                <input type="number" id="setAutoClose" min="0" max="720" value="0" />
+                <label class="field-label">Panel Embed Title</label>
+                <input type="text" id="setPanelTitle" placeholder="🎫 Support Center" />
+                <label class="field-label">Panel Embed Description</label>
+                <textarea id="setPanelDesc" placeholder="Select a category below to open a support ticket. Our staff team will assist you shortly."></textarea>
+                <label class="field-label">Panel Embed Footer (Optional)</label>
+                <input type="text" id="setPanelFooter" placeholder="Leave empty for default server footer" />
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end">
+              <button type="submit">Save Settings</button>
+            </div>
+          </form>
+        </section>
+
+                <section id="tab-blacklist" class="tab-content hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Blacklist</h1>
+              <p class="page-desc">Prevent specific Discord users from opening support tickets.</p>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <form id="blForm" class="surface-card">
+              <h2 class="card-title">Block User</h2>
+              <p class="card-sub">Requires a 17–20 digit Discord User ID.</p>
+              <label class="field-label">Discord User ID *</label>
+              <input type="text" id="blUserId" placeholder="123456789012345678" required />
+              <label class="field-label">Reason</label>
+              <input type="text" id="blReason" placeholder="Spamming tickets" />
+              <button type="submit" class="btn-danger">Add to Blacklist</button>
+            </form>
+
+            <div class="surface-card" style="padding:0">
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>User</th><th>Reason</th><th style="width:90px"></th></tr></thead>
+                  <tbody id="blTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+                <section id="tab-docs" class="tab-content hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Documentation & Slash Commands</h1>
+              <p class="page-desc">How to set up and manage the ticket system directly from Discord using slash commands.</p>
+            </div>
+          </div>
+
+          <div class="surface-card" style="margin-bottom:16px">
+            <h2 class="card-title">Quick Setup via Discord Commands</h2>
+            <p class="card-sub">Run these 3 commands in order (requires Manage Server permission).</p>
+
+            <div class="cmd-block">
+              <span>/setup config staff_role:@Staff log_channel:#logs transcript_channel:#transcripts max_tickets:3 auto_close_hours:24</span>
+              <button type="button" class="btn-ghost btn-sm" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <div class="cmd-block">
+              <span>/category add name:Technical Support emoji:🛠️ description:Server or account issues questions:Username | Order ID</span>
+              <button type="button" class="btn-ghost btn-sm" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <div class="cmd-block">
+              <span>/panel channel:#support style:sections</span>
+              <button type="button" class="btn-ghost btn-sm" onclick="copyCmd(this)">Copy</button>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="surface-card">
+              <h2 class="card-title">Server & Panel Commands</h2>
+              <p class="card-sub">Manage configuration, categories, and panels.</p>
+              <ul class="docs-list">
+                <li><strong>/setup config</strong> — Set staff role, log/transcript channels, default category, max tickets, auto-close hours, panel title & description.</li>
+                <li><strong>/setup view</strong> — Inspect current server configuration.</li>
+                <li><strong>/category add</strong> — Add a category with custom emoji, description, Discord category, staff role, welcome message, and up to 4 modal questions separated by <span class="mono">|</span>.</li>
+                <li><strong>/category remove</strong> — Delete a category (auto-updates live panel).</li>
+                <li><strong>/category list</strong> — List all configured categories.</li>
+                <li><strong>/panel [channel] [style]</strong> — Send panel (<span class="mono">auto</span>, <span class="mono">buttons</span>, <span class="mono">select</span>, or <span class="mono">sections</span>).</li>
+                <li><strong>/blacklist add | remove | list</strong> — Block or unblock users from opening tickets.</li>
+                <li><strong>/stats</strong> — View server ticket counts, average rating, and top staff leaderboard.</li>
+              </ul>
+            </div>
+
+            <div class="surface-card">
+              <h2 class="card-title">Ticket Channel Commands</h2>
+              <p class="card-sub">Run these inside any active or closed ticket channel.</p>
+              <ul class="docs-list">
+                <li><strong>/ticket claim</strong> & <strong>/ticket unclaim</strong> — Claim or release ownership of a ticket.</li>
+                <li><strong>/ticket priority level:&lt;low|normal|high|urgent&gt;</strong> — Update ticket urgency.</li>
+                <li><strong>/ticket add user:&lt;@user&gt;</strong> — Grant a user access to the ticket.</li>
+                <li><strong>/ticket remove user:&lt;@user&gt;</strong> — Revoke a user's access.</li>
+                <li><strong>/ticket rename name:&lt;name&gt;</strong> — Rename the ticket channel.</li>
+                <li><strong>/ticket close [reason]</strong> — Close ticket, archive HTML transcript, and DM 1–5 star rating buttons.</li>
+                <li><strong>/ticket reopen</strong> — Reopen a closed ticket channel.</li>
+                <li><strong>/ticket transcript</strong> — Generate an HTML transcript on demand.</li>
+                <li><strong>/ticket info</strong> — View ticket owner, status, priority, and timestamps.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+    <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="modal-title" id="confirmTitle">Confirm Action</h3>
+      <p class="modal-desc" id="confirmDesc">Are you sure you want to proceed?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn-danger-solid" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    let currentGuildId = null;
+    let selectedPanelStyle = 'auto';
+    let cachedOverview = null;
+    let pendingConfirmFn = null;
+
+    function esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function copyCmd(btn) {
+      const text = btn.previousElementSibling.textContent;
+      navigator.clipboard.writeText(text).then(() => toast('Command copied to clipboard'));
+    }
+
+    function openConfirm({ title, desc, confirmText = 'Confirm', onConfirm }) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmDesc').textContent = desc;
+      document.getElementById('confirmOkBtn').textContent = confirmText;
+      pendingConfirmFn = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      pendingConfirmFn = null;
+    }
+
+    function formatTime(ts) {
+      if (!ts) return '—';
+      return new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderUserCell(name, id) {
+      if (!id) return '<span class="muted">—</span>';
+      return `<div class="user-cell"><span class="user-tag">${esc(name || 'Unknown User')}</span><span class="user-id">${esc(id)}</span></div>`;
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      if (res.status === 401) {
+        showLogin();
+        throw new Error('Unauthorized');
+      }
+      const data = await res.json();
+      if (!res.ok && data.error) throw new Error(data.error);
+      return data;
+    }
+
+    function showLogin() {
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('appView').classList.add('hidden');
+    }
+
+    function showApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+    }
+
+    function closeMobileMenu() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('mobileBackdrop').classList.remove('open');
+      document.body.classList.remove('drawer-open');
+    }
+
+    function fillSelect(id, items, emptyLabel = 'None', prefix = '') {
+      const sel = document.getElementById(id);
+      sel.innerHTML = `<option value="">${esc(emptyLabel)}</option>` +
+        items.map(i => `<option value="${esc(i.id)}">${esc(prefix)}${esc(i.name)}</option>`).join('');
+    }
+
+    function renderPanelPreview() {
+      if (!cachedOverview) return;
+      const s = cachedOverview.settings;
+      const visibleCats = (cachedOverview.categories || []).filter(c => c.is_visible !== 0);
+      const showCatsInEmbed = s.show_categories === undefined || s.show_categories === null ? true : Number(s.show_categories) === 1;
+      const title = s.panel_title || '🎫 Support Center';
+      const desc = s.panel_description || 'Select a category below to open a support ticket. Our staff team will assist you shortly.';
+
+      const stdEmbed = document.getElementById('dcStandardEmbed');
+      const compBox = document.getElementById('prevComponents');
+      const v2Box = document.getElementById('dcV2Container');
+
+      if (selectedPanelStyle === 'sections') {
+        stdEmbed.classList.add('hidden');
+        compBox.classList.add('hidden');
+        v2Box.classList.remove('hidden');
+
+        const items = visibleCats.length > 0
+          ? visibleCats.slice(0, 10)
+          : [{ name: 'General Support', emoji: '🎫', description: 'Open a general support ticket' }];
+
+        v2Box.innerHTML = `
+          <div class="dc-embed-title" style="font-size:16px">${esc(title)}</div>
+          <div class="dc-embed-desc" style="margin-bottom:0">${esc(desc)}</div>
+          ${items.map(c => `
+            <div class="dc-v2-divider"></div>
+            <div class="dc-v2-section">
+              <div>
+                <div class="dc-v2-sec-title">${esc(c.name)}</div>
+                <div class="dc-v2-sec-desc">${esc(c.description || 'General support ticket')}</div>
+              </div>
+              <div class="dc-v2-btn">${esc(c.emoji || '🎫')} ${esc(c.name)}</div>
+            </div>
+          `).join('')}
+        `;
+        return;
+      }
+
+      stdEmbed.classList.remove('hidden');
+      compBox.classList.remove('hidden');
+      v2Box.classList.add('hidden');
+
+      document.getElementById('prevTitle').textContent = title;
+      document.getElementById('prevDesc').textContent = desc;
+      const guildName = document.getElementById('guildSelect').selectedOptions[0]?.textContent || 'Server';
+      document.getElementById('prevFooter').textContent = s.panel_footer || `${guildName} • Advanced Ticket System`;
+
+      const catsWrap = document.getElementById('prevCatsWrap');
+      if (showCatsInEmbed && visibleCats.length > 0) {
+        catsWrap.classList.remove('hidden');
+        document.getElementById('prevCats').innerHTML = visibleCats
+          .map(c => `${esc(c.emoji || '🎫')} <strong>${esc(c.name)}</strong> — ${esc(c.description || 'General support')}`)
+          .join('<br>');
+      } else {
+        catsWrap.classList.add('hidden');
+      }
+
+      const useSelect = selectedPanelStyle === 'select' || (selectedPanelStyle === 'auto' && visibleCats.length > 5);
+
+      if (useSelect) {
+        compBox.innerHTML = `<div class="dc-select"><span>Select a support category...</span><span>▾</span></div>`;
+      } else if (visibleCats.length === 0) {
+        compBox.innerHTML = `<div class="dc-btn">🎫 Open Support Ticket</div>`;
+      } else {
+        compBox.innerHTML = visibleCats
+          .slice(0, 25)
+          .map(c => `<div class="dc-btn">${esc(c.emoji || '🎫')} ${esc(c.name)}</div>`)
+          .join('');
+      }
+    }
+
+    async function loadGuilds() {
+      const { guilds } = await api('/api/guilds');
+      const sel = document.getElementById('guildSelect');
+      sel.innerHTML = guilds.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+      if (guilds.length > 0) {
+        currentGuildId = guilds[0].id;
+        await loadGuildData();
+      }
+    }
+
+    async function loadGuildData() {
+      if (!currentGuildId) return;
+      const resources = await api(`/api/guilds/${currentGuildId}/resources`);
+      fillSelect('panelChannelSelect', resources.textChannels, 'Select text channel...', '#');
+      fillSelect('setStaffRole', resources.roles, 'None', '@');
+      fillSelect('setLogChannel', resources.textChannels, 'None', '#');
+      fillSelect('setTranscriptChannel', resources.textChannels, 'Same as Log Channel', '#');
+      fillSelect('setDefaultCategory', resources.categoryChannels, 'None');
+      fillSelect('catDiscordCat', resources.categoryChannels, 'Use Default');
+      fillSelect('catStaffRole', resources.roles, 'Use Default', '@');
+
+      await refreshOverview();
+    }
+
+    async function refreshOverview() {
+      const status = document.getElementById('ticketFilter').value;
+      const logAction = document.getElementById('logActionFilter').value;
+      const logQuery = document.getElementById('logSearchInput').value;
+      const data = await api(
+        `/api/guilds/${currentGuildId}/overview?status=${encodeURIComponent(status)}&logAction=${encodeURIComponent(logAction)}&logQuery=${encodeURIComponent(logQuery)}`
+      );
+      cachedOverview = data;
+
+      document.getElementById('stTotal').textContent = data.stats.total;
+      document.getElementById('stOpen').textContent = data.stats.open + data.stats.claimed;
+      document.getElementById('stClosed').textContent = data.stats.closed;
+      document.getElementById('stRating').textContent = data.stats.avgRating ? `${data.stats.avgRating} / 5` : '—';
+
+      const lb = data.stats.topStaff;
+      document.getElementById('leaderboardBox').innerHTML = lb.length
+        ? lb.map((s, i) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span>#${i + 1} ${esc(s.staff_name || s.staff_id)}</span><span class="mono">${Number(s.handled_count)} tickets</span></div>`).join('')
+        : 'No staff activity recorded yet.';
+
+      const s = data.settings;
+      document.getElementById('setStaffRole').value = s.staff_role_id || '';
+      document.getElementById('setLogChannel').value = s.log_channel_id || '';
+      document.getElementById('setTranscriptChannel').value = s.transcript_channel_id || '';
+      document.getElementById('setDefaultCategory').value = s.default_category_id || '';
+      document.getElementById('setMaxTickets').value = s.max_tickets_per_user || 3;
+      document.getElementById('setAutoClose').value = s.auto_close_hours || 0;
+      document.getElementById('setPanelTitle').value = s.panel_title || '🎫 Support Center';
+      document.getElementById('setPanelDesc').value = s.panel_description || 'Select a category below to open a support ticket. Our staff team will assist you shortly.';
+      document.getElementById('setPanelFooter').value = s.panel_footer || '';
+      document.getElementById('setShowCategories').checked = s.show_categories === undefined || s.show_categories === null ? true : Number(s.show_categories) === 1;
+
+      if (s.panel_style) {
+        selectedPanelStyle = s.panel_style;
+        document.querySelectorAll('#panelStyleSegmented .seg-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.style === selectedPanelStyle);
+        });
+      }
+      if (s.panel_channel_id) {
+        document.getElementById('panelChannelSelect').value = s.panel_channel_id;
+      }
+
+      const syncBadge = document.getElementById('panelSyncBadge');
+      if (s.panel_message_id && s.panel_channel_id) {
+        syncBadge.classList.remove('off');
+        syncBadge.textContent = 'Live panel sync active';
+      } else {
+        syncBadge.classList.add('off');
+        syncBadge.textContent = 'No active panel linked';
+      }
+
+      renderPanelPreview();
+
+      document.getElementById('catTableBody').innerHTML = data.categories.length
+        ? data.categories.map(c => {
+            const isOn = c.is_visible === undefined || c.is_visible === null ? true : Number(c.is_visible) === 1;
+            return `
+            <tr>
+              <td>${esc(c.emoji || '🎫')} <strong>${esc(c.name)}</strong></td>
+              <td class="muted">${esc(c.description || '—')}</td>
+              <td>
+                <button type="button" class="vis-toggle ${isOn ? 'is-on' : ''}" data-action="toggle-vis" data-id="${Number(c.id)}" data-next="${!isOn}">
+                  <span class="vis-track"><span class="vis-knob"></span></span>
+                  <span>${isOn ? 'Visible' : 'Hidden'}</span>
+                </button>
+              </td>
+              <td><button type="button" class="btn-danger btn-sm" data-action="del-cat" data-id="${Number(c.id)}" data-name="${esc(c.name)}">Delete</button></td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="4" class="muted">No categories configured yet.</td></tr>';
+
+      document.getElementById('ticketTableBody').innerHTML = data.tickets.length
+        ? data.tickets.map(t => {
+            const num = String(t.ticket_number).padStart(4, '0');
+            return `
+            <tr>
+              <td class="mono">#${esc(num)}</td>
+              <td>${renderUserCell(t.user_name, t.user_id)}</td>
+              <td>${renderUserCell(t.claimed_by_name, t.claimed_by)}</td>
+              <td>${esc((t.subject || '—').slice(0, 44))}</td>
+              <td><span class="status-tag status-${esc(t.status)}">${esc(t.status)}</span></td>
+              <td>
+                <select style="margin:0;padding:4px 8px;width:auto" data-action="prio" data-id="${Number(t.id)}">
+                  <option value="low" ${t.priority==='low'?'selected':''}>Low</option>
+                  <option value="normal" ${t.priority==='normal'?'selected':''}>Normal</option>
+                  <option value="high" ${t.priority==='high'?'selected':''}>High</option>
+                  <option value="urgent" ${t.priority==='urgent'?'selected':''}>Urgent</option>
+                </select>
+              </td>
+              <td>
+                <div class="actions-row">
+                  <a href="/api/guilds/${encodeURIComponent(currentGuildId)}/tickets/${Number(t.id)}/transcript" target="_blank" rel="noopener noreferrer">
+                    <button type="button" class="btn-ghost btn-sm">Transcript</button>
+                  </a>
+                  ${t.status !== 'closed'
+                    ? `<button type="button" class="btn-danger btn-sm" data-action="close-ticket" data-id="${Number(t.id)}" data-num="${esc(num)}">Close</button>`
+                    : `<button type="button" class="btn-success btn-sm" data-action="reopen-ticket" data-id="${Number(t.id)}">Reopen</button>`}
+                </div>
+              </td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="7" class="muted">No tickets found.</td></tr>';
+
+      document.getElementById('ratingsTableBody').innerHTML = (data.ratings || []).length
+        ? data.ratings.map(r => {
+            const stars = Math.min(Math.max(Number(r.rating) || 0, 0), 5);
+            return `
+            <tr>
+              <td class="mono">#${String(r.ticket_number || 0).padStart(4, '0')}</td>
+              <td>${renderUserCell(r.user_name, r.user_id)}</td>
+              <td>${r.staff_id ? renderUserCell(r.staff_name, r.staff_id) : '<span class="muted">Unclaimed</span>'}</td>
+              <td><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span> <span class="mono">(${stars}/5)</span></td>
+              <td class="muted">${esc(formatTime(r.created_at))}</td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="5" class="muted">No ratings submitted yet.</td></tr>';
+
+      document.getElementById('selectAllLogs').checked = false;
+      document.getElementById('logsTableBody').innerHTML = (data.auditLogs || []).length
+        ? data.auditLogs.map(l => `
+            <tr>
+              <td><input type="checkbox" class="log-cb" value="${Number(l.id)}" style="width:auto;margin:0;cursor:pointer" /></td>
+              <td class="muted" style="white-space:nowrap">${esc(formatTime(l.created_at))}</td>
+              <td><strong>${esc(l.actor_name)}</strong></td>
+              <td><span class="status-tag source-${esc(l.source)}">${esc(l.source)}</span></td>
+              <td class="mono">${esc(l.action)}</td>
+              <td>${esc(l.target || '—')}</td>
+              <td class="muted">${esc(l.details || '—')}</td>
+              <td><button type="button" class="btn-danger btn-sm" data-action="del-log" data-id="${Number(l.id)}">Delete</button></td>
+            </tr>`).join('')
+        : '<tr><td colspan="8" class="muted">No activity logs found.</td></tr>';
+      updateSelectedLogsUI();
+
+      document.getElementById('blTableBody').innerHTML = data.blacklist.length
+        ? data.blacklist.map(b => `
+            <tr>
+              <td>${renderUserCell(b.user_name, b.user_id)}</td>
+              <td class="muted">${esc(b.reason || '—')}</td>
+              <td><button type="button" class="btn-ghost btn-sm" data-action="del-bl" data-id="${esc(b.user_id)}" data-name="${esc(b.user_name || b.user_id)}">Remove</button></td>
+            </tr>`).join('')
+        : '<tr><td colspan="3" class="muted">Blacklist is empty.</td></tr>';
+    }
+
+    async function toggleCategoryVisibility(id, isVisible) {
+      try {
+        const res = await api(`/api/guilds/${currentGuildId}/categories/${id}/visibility`, {
+          method: 'PATCH',
+          body: JSON.stringify({ is_visible: isVisible }),
+        });
+        toast(res.synced ? 'Visibility updated & Discord panel synced' : 'Visibility updated');
+        refreshOverview();
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    function confirmDeleteCategory(id, name) {
+      openConfirm({
+        title: 'Delete Category',
+        desc: `Are you sure you want to delete "${name}"? Existing Discord panels will update automatically.`,
+        confirmText: 'Delete Category',
+        onConfirm: async () => {
+          const res = await api(`/api/guilds/${currentGuildId}/categories/${id}`, { method: 'DELETE' });
+          toast(res.synced ? 'Category deleted & Discord panel synced' : 'Category deleted');
+          refreshOverview();
+        },
+      });
+    }
+
+    function confirmCloseTicket(id, num) {
+      openConfirm({
+        title: `Close Ticket #${num}`,
+        desc: `This will archive Ticket #${num}, generate an HTML transcript, and send a rating prompt to the user.`,
+        confirmText: 'Close Ticket',
+        onConfirm: async () => {
+          await api(`/api/guilds/${currentGuildId}/tickets/${id}/close`, { method: 'POST', body: '{}' });
+          toast(`Ticket #${num} closed`);
+          refreshOverview();
+        },
+      });
+    }
+
+    function getSelectedLogIds() {
+      return [...document.querySelectorAll('.log-cb:checked')].map(cb => Number(cb.value));
+    }
+
+    function updateSelectedLogsUI() {
+      const ids = getSelectedLogIds();
+      const btn = document.getElementById('bulkDeleteLogsBtn');
+      if (ids.length > 0) {
+        btn.classList.remove('hidden');
+        btn.textContent = `Delete Selected (${ids.length})`;
+      } else {
+        btn.classList.add('hidden');
+      }
+      const all = document.querySelectorAll('.log-cb');
+      document.getElementById('selectAllLogs').checked = all.length > 0 && ids.length === all.length;
+    }
+
+    function confirmDeleteLog(id) {
+      openConfirm({
+        title: 'Delete Activity Log',
+        desc: `Are you sure you want to permanently delete log entry #${id}?`,
+        confirmText: 'Delete Log',
+        onConfirm: async () => {
+          await api(`/api/guilds/${currentGuildId}/logs/${id}`, { method: 'DELETE' });
+          toast('Log entry deleted');
+          refreshOverview();
+        },
+      });
+    }
+
+    function confirmBulkDeleteLogs() {
+      const ids = getSelectedLogIds();
+      if (ids.length === 0) return;
+      openConfirm({
+        title: `Delete ${ids.length} Activity Logs`,
+        desc: `Are you sure you want to permanently delete ${ids.length} selected log entries?`,
+        confirmText: `Delete ${ids.length} Logs`,
+        onConfirm: async () => {
+          const res = await api(`/api/guilds/${currentGuildId}/logs/bulk-delete`, {
+            method: 'POST',
+            body: JSON.stringify({ ids }),
+          });
+          toast(`Deleted ${res.deleted} log entries`);
+          refreshOverview();
+        },
+      });
+    }
+
+    function confirmRemoveBlacklist(userId, label) {
+      openConfirm({
+        title: 'Remove from Blacklist',
+        desc: `Allow "${label}" to open support tickets again?`,
+        confirmText: 'Remove',
+        onConfirm: async () => {
+          await api(`/api/guilds/${currentGuildId}/blacklist/${userId}`, { method: 'DELETE' });
+          toast('Removed from blacklist');
+          refreshOverview();
+        },
+      });
+    }
+
+    async function reopenTicket(id) {
+      try {
+        await api(`/api/guilds/${currentGuildId}/tickets/${id}/reopen`, { method: 'POST', body: '{}' });
+        toast('Ticket reopened');
+        refreshOverview();
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    async function changePriority(id, priority) {
+      try {
+        await api(`/api/guilds/${currentGuildId}/tickets/${id}/priority`, {
+          method: 'POST',
+          body: JSON.stringify({ priority }),
+        });
+        toast('Priority updated');
+        refreshOverview();
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    document.getElementById('catTableBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      if (btn.dataset.action === 'toggle-vis') {
+        toggleCategoryVisibility(id, btn.dataset.next === 'true');
+      } else if (btn.dataset.action === 'del-cat') {
+        confirmDeleteCategory(id, btn.dataset.name || '');
+      }
+    });
+
+    document.getElementById('ticketTableBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      if (btn.dataset.action === 'close-ticket') {
+        confirmCloseTicket(id, btn.dataset.num || '');
+      } else if (btn.dataset.action === 'reopen-ticket') {
+        reopenTicket(id);
+      }
+    });
+
+    document.getElementById('ticketTableBody').addEventListener('change', (e) => {
+      const sel = e.target.closest('select[data-action="prio"]');
+      if (!sel) return;
+      changePriority(Number(sel.dataset.id), sel.value);
+    });
+
+    document.getElementById('logsTableBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action="del-log"]');
+      if (!btn) return;
+      confirmDeleteLog(Number(btn.dataset.id));
+    });
+
+    document.getElementById('logsTableBody').addEventListener('change', (e) => {
+      if (e.target.classList.contains('log-cb')) {
+        updateSelectedLogsUI();
+      }
+    });
+
+    document.getElementById('blTableBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action="del-bl"]');
+      if (!btn) return;
+      confirmRemoveBlacklist(btn.dataset.id, btn.dataset.name || btn.dataset.id);
+    });
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmModal').addEventListener('click', (e) => {
+      if (e.target.id === 'confirmModal') closeConfirm();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeConfirm();
+    });
+    document.getElementById('confirmOkBtn').addEventListener('click', async () => {
+      if (!pendingConfirmFn) return;
+      const fn = pendingConfirmFn;
+      closeConfirm();
+      await fn();
+    });
+
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('open');
+      document.getElementById('mobileBackdrop').classList.add('open');
+      document.body.classList.add('drawer-open');
+    });
+    document.getElementById('mobileBackdrop').addEventListener('click', closeMobileMenu);
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('loginUser').value;
+      const password = document.getElementById('loginPass').value;
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        await init();
+      } else {
+        document.getElementById('loginErr').textContent = data.error || 'Login failed';
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      showLogin();
+    });
+
+    document.getElementById('guildSelect').addEventListener('change', async (e) => {
+      currentGuildId = e.target.value;
+      await loadGuildData();
+    });
+
+    document.getElementById('ticketFilter').addEventListener('change', refreshOverview);
+    document.getElementById('logActionFilter').addEventListener('change', refreshOverview);
+    let logSearchTimer;
+    document.getElementById('logSearchInput').addEventListener('input', () => {
+      clearTimeout(logSearchTimer);
+      logSearchTimer = setTimeout(refreshOverview, 220);
+    });
+    document.getElementById('selectAllLogs').addEventListener('change', (e) => {
+      document.querySelectorAll('.log-cb').forEach(cb => {
+        cb.checked = e.target.checked;
+      });
+      updateSelectedLogsUI();
+    });
+
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+        document.getElementById('mobilePageTitle').textContent = btn.textContent.trim();
+        closeMobileMenu();
+      });
+    });
+
+    document.querySelectorAll('#panelStyleSegmented .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#panelStyleSegmented .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedPanelStyle = btn.dataset.style;
+        renderPanelPreview();
+      });
+    });
+
+    document.getElementById('setupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await api(`/api/guilds/${currentGuildId}/settings`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          staff_role_id: document.getElementById('setStaffRole').value || null,
+          log_channel_id: document.getElementById('setLogChannel').value || null,
+          transcript_channel_id: document.getElementById('setTranscriptChannel').value || null,
+          default_category_id: document.getElementById('setDefaultCategory').value || null,
+          max_tickets_per_user: Number(document.getElementById('setMaxTickets').value),
+          auto_close_hours: Number(document.getElementById('setAutoClose').value),
+          panel_title: document.getElementById('setPanelTitle').value,
+          panel_description: document.getElementById('setPanelDesc').value,
+          panel_footer: document.getElementById('setPanelFooter').value,
+          show_categories: document.getElementById('setShowCategories').checked,
+        }),
+      });
+      toast(res.synced ? 'Settings saved & Discord panel synced' : 'Settings saved');
+      refreshOverview();
+    });
+
+    document.getElementById('catForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api(`/api/guilds/${currentGuildId}/categories`, {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('catName').value,
+            emoji: document.getElementById('catEmoji').value,
+            description: document.getElementById('catDesc').value,
+            discord_category_id: document.getElementById('catDiscordCat').value || null,
+            staff_role_id: document.getElementById('catStaffRole').value || null,
+            welcome_message: document.getElementById('catWelcome').value || null,
+            questions: document.getElementById('catQuestions').value,
+          }),
+        });
+        e.target.reset();
+        document.getElementById('catEmoji').value = '🎫';
+        toast(res.synced ? 'Category created & Discord panel synced' : 'Category created');
+        refreshOverview();
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+
+    document.getElementById('sendPanelBtn').addEventListener('click', async () => {
+      const channelId = document.getElementById('panelChannelSelect').value;
+      if (!channelId) return toast('Select a target channel first');
+      try {
+        await api(`/api/guilds/${currentGuildId}/panel`, {
+          method: 'POST',
+          body: JSON.stringify({ channelId, style: selectedPanelStyle }),
+        });
+        toast(`Panel sent (${selectedPanelStyle} style) & linked for live sync`);
+        refreshOverview();
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+
+    document.getElementById('blForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api(`/api/guilds/${currentGuildId}/blacklist`, {
+          method: 'POST',
+          body: JSON.stringify({
+            userId: document.getElementById('blUserId').value,
+            reason: document.getElementById('blReason').value,
+          }),
+        });
+        e.target.reset();
+        toast('User blacklisted');
+        refreshOverview();
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+
+    async function init() {
+      const me = await fetch('/api/me').then(r => r.json());
+      if (!me.authenticated) {
+        showLogin();
+        return;
+      }
+      if (me.bot) {
+        document.getElementById('botName').textContent = me.bot.tag;
+        if (me.bot.avatar) document.getElementById('botAvatar').src = me.bot.avatar;
+      }
+      showApp();
+      await loadGuilds();
+    }
+
+    init();
+  </script>
+</body>
+</html>

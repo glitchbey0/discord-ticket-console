@@ -1,0 +1,24 @@
+{
+  "name": "hokas-ticket-bot",
+  "version": "1.0.0",
+  "description": "Gelişmiş Discord Ticket Botu (discord.js v14 + SQLite + HTML Transcript)",
+  "author": "Discord @glitchbey",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "deploy": "node src/deploy-commands.js",
+    "test": "node tests/smoke.test.js"
+  },
+  "keywords": [
+    "discord",
+    "ticket",
+    "bot",
+    "discord.js"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.7",
+    "express": "^5.3.0"
+  }
+}
